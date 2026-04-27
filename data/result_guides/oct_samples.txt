@@ -1,0 +1,21 @@
+Sample 1:
+Average RNFL Thickness: 95 µm
+Within normal limits. Green sectors.
+
+---
+
+Sample 2:
+Average RNFL Thickness: 82 µm
+Inferior quadrant borderline. Yellow sector.
+
+---
+
+Sample 3:
+Average RNFL Thickness: 77 µm
+Inferior thinning present. Outside normal limits.
+
+---
+
+Sample 4:
+RNFL thinning superior and inferior.
+Deviation map shows significant loss. Red sector.
