@@ -9,6 +9,9 @@ sys.path.insert(0, SRC_PATH)
 from agents.red_flag_agent import detect_red_flags
 from agents.oct_agent import interpret_oct_report
 from agents.vft_agent import interpret_vft_report
+from agents.llm_explanation_agent import generate_llm_explanation
+from agents.llm_classifier_agent import classify_with_llm
+
 from tools.image_reader import extract_text_from_image
 from tools.pdf_reader import extract_text_from_pdf
 from tools.clinical_reasoning import generate_clinical_reasoning
@@ -21,9 +24,7 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-.block-container {
-    padding-top: 2rem;
-}
+.block-container { padding-top: 2rem; }
 .hero {
     padding: 30px;
     border-radius: 22px;
@@ -88,7 +89,7 @@ if page == "🏠 Home":
     st.markdown("""
     <div class="hero">
         <h1>Clinical Eyecare Assistant</h1>
-        <p>A multi-agent eyecare decision-support app for symptom triage, OCT/VFT interpretation, red-flag detection, and patient education.</p>
+        <p>A multi-agent eyecare decision-support app for symptom triage, OCT/VFT interpretation, LLM classification, and clinical reasoning.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -113,8 +114,8 @@ if page == "🏠 Home":
     with c3:
         st.markdown("""
         <div class="card">
-        <h3>📊 Clinical Dashboard</h3>
-        <p>Combines symptoms, OCT, and VFT findings into one concern level.</p>
+        <h3>🤖 Local LLM Layer</h3>
+        <p>Uses Ollama/Llama 3.2 for clinical classification and explanation.</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -160,6 +161,17 @@ elif page == "🩺 Patient Intake":
                 st.subheader("No Major Red Flags Detected")
                 st.write(f"**Urgency:** {triage_result['urgency']}")
                 st.markdown('</div>', unsafe_allow_html=True)
+
+            st.markdown("---")
+            if st.button("Run LLM Symptom Classification"):
+                with st.spinner("Classifying symptoms with local Ollama LLM..."):
+                    llm_classification = classify_with_llm(
+                        symptoms,
+                        task="symptom triage",
+                        mode=mode
+                    )
+                st.subheader("LLM Symptom Classification")
+                st.write(llm_classification)
         else:
             st.warning("Please enter symptoms first.")
 
@@ -224,6 +236,17 @@ elif page == "📤 Results Interpreter":
 
                 st.markdown('</div>', unsafe_allow_html=True)
 
+        if extracted_text and st.button("Run LLM Report Classification"):
+            task = "OCT report interpretation" if report_type == "OCT Report" else "visual field test interpretation"
+            with st.spinner("Classifying uploaded report with local Ollama LLM..."):
+                llm_report_classification = classify_with_llm(
+                    extracted_text,
+                    task=task,
+                    mode=mode
+                )
+            st.subheader("LLM Report Classification")
+            st.write(llm_report_classification)
+
 elif page == "📊 Clinical Dashboard":
     st.header("📊 Clinical Dashboard")
 
@@ -262,6 +285,7 @@ elif page == "📊 Clinical Dashboard":
         card_class = "green-card"
 
     st.markdown(f'<div class="{card_class}">', unsafe_allow_html=True)
+
     st.subheader("Clinical Reasoning")
     for item in reasoning["reasoning"]:
         st.write(f"- {item}")
@@ -272,6 +296,38 @@ elif page == "📊 Clinical Dashboard":
 
     st.write(f"**Action:** {reasoning['action']}")
     st.markdown('</div>', unsafe_allow_html=True)
+
+    st.markdown("---")
+    st.subheader("Local LLM Clinical Layer")
+
+    clinical_summary = f"""
+Final concern level: {reasoning['final_level']}
+Concern score: {reasoning['concern_score']}
+Confidence: {reasoning['confidence']}
+Reasoning: {reasoning['reasoning']}
+Next steps: {reasoning['next_steps']}
+Action: {reasoning['action']}
+"""
+
+    col_a, col_b = st.columns(2)
+
+    with col_a:
+        if st.button("Generate LLM Explanation"):
+            with st.spinner("Generating explanation with local Ollama model..."):
+                llm_explanation = generate_llm_explanation(clinical_summary, mode)
+            st.subheader("LLM Explanation")
+            st.write(llm_explanation)
+
+    with col_b:
+        if st.button("Generate LLM Clinical Classification"):
+            with st.spinner("Classifying clinical summary with local Ollama model..."):
+                llm_classification = classify_with_llm(
+                    clinical_summary,
+                    task="integrated clinical dashboard classification",
+                    mode=mode
+                )
+            st.subheader("LLM Clinical Classification")
+            st.write(llm_classification)
 
 elif page == "📘 Education Center":
     st.header("📘 Eye Health Education Center")

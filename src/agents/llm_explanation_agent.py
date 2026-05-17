@@ -1,44 +1,49 @@
-from openai import OpenAI
-import os
-
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+import subprocess
 
 
 def generate_llm_explanation(clinical_summary, mode="Patient Mode"):
     """
-    Uses an LLM to generate a patient-friendly or doctor-style explanation
-    based on structured clinical outputs.
+    Uses local Ollama Llama 3.2 to generate an explanation.
+    No OpenAI API key required.
     """
 
     if mode == "Doctor Mode":
-        system_prompt = (
-            "You are an ophthalmology clinical decision-support assistant. "
-            "Provide a concise clinical interpretation, differential considerations, "
-            "and suggested next steps."
-        )
-    else:
-        system_prompt = (
-            "You are a patient education assistant. "
-            "Explain the findings in simple, reassuring language without diagnosing."
-        )
+        prompt = f"""
+You are an ophthalmology clinical decision-support assistant.
 
-    user_prompt = f"""
+Use the clinical summary below to provide:
+1. Concise clinical interpretation
+2. Key reasoning
+3. Suggested next steps
+
+Avoid making a definitive diagnosis.
+
 Clinical Summary:
 {clinical_summary}
+"""
+    else:
+        prompt = f"""
+You are a patient education assistant.
 
-Provide:
-1. Explanation
-2. Why this matters
-3. Recommended next steps
+Use the clinical summary below to explain:
+1. What the findings may mean
+2. Why follow-up may matter
+3. What the patient should do next
+
+Use simple language. Do not diagnose.
+
+Clinical Summary:
+{clinical_summary}
 """
 
-    response = client.chat.completions.create(
-        model="gpt-4.1-mini",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ],
-        temperature=0.3
+    result = subprocess.run(
+        ["ollama", "run", "llama3.2", prompt],
+        capture_output=True,
+        text=True,
+        encoding="utf-8"
     )
 
-    return response.choices[0].message.content
+    if result.returncode != 0:
+        return "LLM explanation unavailable. Please ensure Ollama is running and llama3.2 is installed."
+
+    return result.stdout.strip()
